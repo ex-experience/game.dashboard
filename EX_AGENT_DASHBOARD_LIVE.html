@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#08090b">
+<title>EX™ Agent Control Center — Live Operations</title>
+<style>
+:root{
+  --bg:#08090b;--panel:#0e1013;--panel2:#12151a;--line:#242830;--text:#f2f0ea;
+  --muted:#8c929c;--soft:#b9bec6;--good:#44e6a8;--warn:#ffc96b;--bad:#ff626b;
+  --cyan:#66d9ff;--violet:#b9a6ff;--ink:#050607;--paper:#eeeae0;
+  --shadow:0 18px 60px rgba(0,0,0,.38)
+}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace}
+body{margin:0;min-height:100vh;background:
+ radial-gradient(circle at 16% -10%,rgba(102,217,255,.08),transparent 30rem),
+ radial-gradient(circle at 90% 5%,rgba(185,166,255,.06),transparent 28rem),
+ linear-gradient(180deg,#08090b,#07080a 38%,#090a0c)}
+button,a{font:inherit}
+a{color:inherit}
+.wrap{max-width:1540px;margin:auto;padding:24px}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;padding:18px 0 22px;border-bottom:1px solid var(--line)}
+.brand .eyebrow{letter-spacing:.28em;color:var(--muted);font-size:11px;text-transform:uppercase}
+.brand h1{font-size:clamp(24px,3vw,44px);margin:8px 0 2px;letter-spacing:-.05em;font-weight:720}
+.brand h1 span{font-weight:400;color:var(--soft)}
+.brand .sub{color:var(--muted);font-size:12px;max-width:760px;line-height:1.6}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.btn{border:1px solid var(--line);background:#0c0e11;color:var(--text);padding:10px 12px;border-radius:10px;cursor:pointer;transition:.15s}
+.btn:hover{border-color:#414752;background:#11151a}
+.btn.primary{background:var(--paper);color:var(--ink);border-color:var(--paper);font-weight:800}
+.status-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:16px 0}
+.metric{background:linear-gradient(180deg,#101216,#0c0e11);border:1px solid var(--line);border-radius:14px;padding:14px;min-height:90px}
+.metric .k{font-size:10px;text-transform:uppercase;letter-spacing:.18em;color:var(--muted)}
+.metric .v{font-size:21px;margin-top:10px;font-weight:800}
+.metric .s{font-size:10px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.good{color:var(--good)!important}.warn{color:var(--warn)!important}.bad{color:var(--bad)!important}.cyan{color:var(--cyan)!important}.muted{color:var(--muted)!important}
+.grid{display:grid;grid-template-columns:1.35fr .65fr;gap:14px;margin-top:14px}
+.card{background:linear-gradient(180deg,rgba(17,19,23,.96),rgba(12,14,17,.96));border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:15px 16px;border-bottom:1px solid var(--line)}
+.card-h .title{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:800}
+.card-h .meta{font-size:10px;color:var(--muted)}
+.card-b{padding:14px 16px}
+.repo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.repo{border:1px solid var(--line);border-radius:14px;padding:14px;background:#0b0d10}
+.repo-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.repo-name{font-size:15px;font-weight:900;letter-spacing:-.02em}
+.repo-path{font-size:10px;color:var(--muted);margin-top:4px}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);padding:5px 8px;border-radius:999px;font-size:9px;font-weight:800;letter-spacing:.08em;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 3px rgba(255,255,255,.02)}
+.pill.ok .dot{background:var(--good);box-shadow:0 0 14px rgba(68,230,168,.45)}
+.pill.warn .dot{background:var(--warn);box-shadow:0 0 14px rgba(255,201,107,.35)}
+.pill.bad .dot{background:var(--bad);box-shadow:0 0 14px rgba(255,98,107,.45)}
+.repo-line{display:grid;grid-template-columns:96px 1fr;gap:8px;padding:9px 0;border-bottom:1px dashed #20242b;font-size:10px}
+.repo-line:last-child{border-bottom:0}
+.repo-line .label{color:var(--muted)}
+.repo-line .value{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.files{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.file-chip{font-size:8px;border:1px solid #252a31;background:#0c0f12;color:#aab0b9;padding:4px 6px;border-radius:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-chip.ok{border-color:rgba(68,230,168,.26);color:#a6f5d6}
+.file-chip.bad{border-color:rgba(255,98,107,.35);color:#ff9ca3;background:rgba(255,98,107,.05)}
+.agent-list{display:grid;gap:8px}
+.agent{display:grid;grid-template-columns:10px 1fr auto;gap:10px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:12px;background:#0b0d10}
+.agent .rail{width:4px;height:100%;min-height:52px;border-radius:8px;background:var(--good);box-shadow:0 0 18px rgba(68,230,168,.22)}
+.agent.paused .rail{background:#60656e;box-shadow:none}
+.agent-title{font-weight:900;font-size:12px}
+.agent-scope{font-size:9px;color:var(--muted);line-height:1.45;margin-top:4px}
+.agent-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px;color:var(--soft);font-size:9px}
+.agent-right{text-align:right}
+.agent-right .mode{font-size:9px;letter-spacing:.14em;color:var(--cyan)}
+.agent-right .last{font-size:8px;color:var(--muted);margin-top:6px;max-width:145px}
+.event-log{height:364px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#090b0d;padding:10px}
+.event{display:grid;grid-template-columns:74px 72px 1fr;gap:8px;padding:7px 4px;border-bottom:1px dashed #1c2026;font-size:9px;line-height:1.45}
+.event:last-child{border-bottom:0}
+.event .t{color:#6e747d}.event .tag{font-weight:800}.event .msg{color:#c0c5cd}
+.incident{padding:12px;border:1px solid rgba(255,98,107,.35);background:rgba(255,98,107,.055);border-radius:12px;margin-bottom:8px}
+.incident.goodbox{border-color:rgba(68,230,168,.3);background:rgba(68,230,168,.04)}
+.incident .i-top{display:flex;justify-content:space-between;gap:8px}
+.incident .i-title{font-size:11px;font-weight:900}
+.incident .i-body{font-size:9px;color:var(--soft);line-height:1.55;margin-top:6px}
+.progress{height:5px;background:#171a1f;border-radius:99px;overflow:hidden;margin-top:10px}
+.progress>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--good));transition:width .3s}
+.footer{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;color:var(--muted);font-size:9px;line-height:1.6;padding:22px 2px 8px}
+.footer strong{color:var(--soft)}
+.kbd{border:1px solid var(--line);background:#0d0f12;padding:2px 5px;border-radius:5px}
+.toast{position:fixed;right:22px;bottom:22px;z-index:20;max-width:420px;padding:11px 13px;border-radius:10px;background:#16191e;border:1px solid #303640;box-shadow:var(--shadow);font-size:10px;opacity:0;transform:translateY(10px);pointer-events:none;transition:.2s}
+.toast.show{opacity:1;transform:none}
+@media(max-width:1050px){.status-strip{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr}.repo-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.wrap{padding:14px}.topbar{display:block}.top-actions{justify-content:flex-start;margin-top:14px}.status-strip{grid-template-columns:repeat(2,1fr)}.metric{min-height:82px}.event{grid-template-columns:58px 56px 1fr}.agent{grid-template-columns:8px 1fr}.agent-right{grid-column:2;text-align:left}.footer{display:block}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <div class="eyebrow">フサム | experience™ / EX™ PLAYABLE WORLDS</div>
+      <h1>AGENT CONTROL CENTER <span>/ LIVE</span></h1>
+      <div class="sub">Standalone operations dashboard. GitHub production checks refresh every 5 minutes while this page is open. ChatGPT automation state uses the embedded latest-known snapshot unless an optional live agent-feed endpoint is configured.</div>
+    </div>
+    <div class="top-actions">
+      <button class="btn" id="exportBtn">EXPORT SNAPSHOT</button>
+      <button class="btn" id="clearBtn">CLEAR LOG</button>
+      <button class="btn primary" id="refreshBtn">REFRESH NOW</button>
+    </div>
+  </header>
+
+  <section class="status-strip">
+    <div class="metric"><div class="k">System State</div><div class="v" id="systemState">SCANNING</div><div class="s" id="systemReason">Waiting for first live check</div></div>
+    <div class="metric"><div class="k">Active Agents</div><div class="v good" id="activeAgents">4</div><div class="s">1 paused automation</div></div>
+    <div class="metric"><div class="k">Repositories</div><div class="v" id="repoScore">0 / 3</div><div class="s">Identity + critical-file health</div></div>
+    <div class="metric"><div class="k">Next Refresh</div><div class="v cyan" id="countdown">05:00</div><div class="s">Auto polling interval</div></div>
+    <div class="metric"><div class="k">Last Refresh</div><div class="v" style="font-size:14px" id="lastRefresh">—</div><div class="s">Browser-local time</div></div>
+    <div class="metric"><div class="k">Network</div><div class="v" id="networkState">—</div><div class="s" id="apiState">GitHub API not queried</div></div>
+  </section>
+
+  <div class="grid">
+    <section class="card">
+      <div class="card-h"><div class="title">Production Repositories</div><div class="meta">RAW CHECK / 5 MIN · API METADATA / 10–15 MIN</div></div>
+      <div class="card-b"><div class="repo-grid" id="repoGrid"></div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><div class="title">Incident Center</div><div class="meta" id="incidentCount">0 OPEN</div></div>
+      <div class="card-b" id="incidentCenter"></div>
+    </section>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <div class="card-h"><div class="title">Agent Fleet</div><div class="meta">LATEST CHATGPT AUTOMATION SNAPSHOT</div></div>
+      <div class="card-b"><div class="agent-list" id="agentList"></div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><div class="title">Operations Feed</div><div class="meta">SESSION LOG</div></div>
+      <div class="card-b"><div class="event-log" id="eventLog"></div></div>
+    </section>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <div class="card-h"><div class="title">Control / Integrity</div><div class="meta">READ-ONLY DASHBOARD</div></div>
+      <div class="card-b">
+        <div class="repo-line"><div class="label">Write policy</div><div class="value">No automatic production writes from this HTML.</div></div>
+        <div class="repo-line"><div class="label">Agent cadence</div><div class="value">Dashboard: 5 min. ChatGPT automations retain their configured schedules.</div></div>
+        <div class="repo-line"><div class="label">Live source</div><div class="value">raw.githubusercontent.com + GitHub REST API + optional agent-feed JSON.</div></div>
+        <div class="repo-line"><div class="label">API protection</div><div class="value">Metadata calls are throttled separately to reduce unauthenticated GitHub API rate-limit risk.</div></div>
+        <div class="repo-line"><div class="label">Telemetry</div><div class="value" id="telemetryState">No centralized gameplay telemetry endpoint configured in dashboard.</div></div>
+        <div class="progress"><i id="cycleProgress"></i></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><div class="title">Agent Feed Bridge</div><div class="meta">OPTIONAL</div></div>
+      <div class="card-b">
+        <div class="repo-line"><div class="label">Status</div><div class="value" id="feedState">Embedded snapshot</div></div>
+        <div class="repo-line"><div class="label">How it works</div><div class="value">Set <span class="kbd">CONFIG.agentFeedUrl</span> inside this file to a JSON endpoint. It will be merged every 5 minutes.</div></div>
+        <div class="repo-line"><div class="label">JSON shape</div><div class="value">{ "agents": [...], "telemetry": {...}, "events": [...] }</div></div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="footer">
+    <div><strong>EX™ — ENGINEERING HUMAN EXPERIENCES.</strong><br>Read-only operational visualization. It does not publish, merge, delete, or modify repositories.</div>
+    <div style="text-align:right">Dashboard build: <strong>LIVE-5M / 2026-08-16</strong><br>Timezone display: browser local · Automation schedules: Asia/Riyadh</div>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const CONFIG = {
+  refreshMs: 300000,
+  commitRefreshMs: 600000,
+  actionsRefreshMs: 900000,
+  pagesRefreshMs: 900000,
+  githubApi: "https://api.github.com",
+  rawBase: "https://raw.githubusercontent.com",
+  agentFeedUrl: ""
+};
+
+let AGENTS = [{"id": "6a7fca304cb48191a1f2ec113f5131f9", "title": "Game Repo Guard", "enabled": true, "timing": "Condition Watch · Hourly", "schedule": "Every hour", "lastRun": "2026-08-15T21:16:03.905854Z", "scope": "Repository integrity, 404s, JS/module failures, Pages/Actions, cross-game contamination", "mode": "GUARD", "nextHint": "Hourly condition check"}, {"id": "6a7fca365c308191ad9ceb3bcfdedc16", "title": "Daily Game Ops", "enabled": true, "timing": "Flexible · Daily", "schedule": "08:00 Asia/Riyadh", "lastRun": "2026-08-15T05:25:26.732670Z", "scope": "Daily GitHub/Pages/deploy/QA/analytics operations brief", "mode": "OPS", "nextHint": "Daily around 08:00"}, {"id": "6a7fca3c89f88191a82f2621b48e108d", "title": "Weekly Game Upgrade", "enabled": true, "timing": "Flexible · Weekly", "schedule": "Sunday 08:00 Asia/Riyadh", "lastRun": null, "scope": "Highest-impact safe technical upgrade per game; preview only, never main", "mode": "UPGRADE", "nextHint": "Sunday around 08:00"}, {"id": "6a7fcaacc19081918e5972ff5edc1eb0", "title": "LiveOps Analytics Agent", "enabled": true, "timing": "Flexible · Daily", "schedule": "19:00 Asia/Riyadh", "lastRun": "2026-08-15T16:19:56.993137Z", "scope": "Gameplay/business telemetry, anomalies, retention, rewards, sponsors, next-day experiments", "mode": "LIVEOPS", "nextHint": "Daily around 19:00"}, {"id": "6a7fcb19edb481919fc9de17e2e3fc93", "title": "Hussam Visual Series", "enabled": false, "timing": "Flexible · Weekly", "schedule": "Saturday 08:00 Asia/Riyadh", "lastRun": null, "scope": "10-shot weekly cinematic visual concept", "mode": "VISUAL", "nextHint": "Paused"}];
+const REPOS = [{"key": "signal", "name": "SIGNAL RUN", "repo": "ex-experience/ex-signal-run", "pages": "https://ex-experience.github.io/ex-signal-run/", "expectedId": "SIGNAL_RUN", "expectedTitle": "SIGNAL RUN", "critical": ["index.html", "game.js", "style.css", "ads-engine.js", "campaigns.json", "manifest.webmanifest", "service-worker.js", "analytics.js", "game-id.json", "assets/hero_cover.webp", "assets/hummer_ext.webp"], "snapshot": "Known production regression: analytics/assets were missing from main. Live checks below supersede this snapshot."}, {"key": "arabia", "name": "ARABIA STRIKE", "repo": "ex-experience/arabiastrike", "pages": "https://ex-experience.github.io/arabiastrike/", "expectedId": "ARABIA_STRIKE", "expectedTitle": "ARABIA STRIKE", "critical": ["index.html", "game-id.json", "manifest.webmanifest", "service-worker.js", "assets/cover-main.webp", "src/main.js", "src/core/GameLoop.js", "src/game/World.js", "src/render/PixelRenderer.js"], "snapshot": "MAX TECH V2 identity expected."}, {"key": "aljazira", "name": "EX ALJAZIRA", "repo": "ex-experience/aljazira", "pages": "https://ex-experience.github.io/aljazira/", "expectedId": "EX_ALJAZIRA", "expectedTitle": "ALJAZIRA", "critical": ["index.html", "game-id.json", "manifest.webmanifest", "service-worker.js", "assets/cover-main.webp", "src/main.js", "src/world/ChunkManager.js", "src/world/chunk-worker.js", "src/game/RaidDirector.js"], "snapshot": "MAX TECH V2 identity expected."}];
+
+const state = {
+  lastRefresh: null,
+  nextRefreshAt: Date.now()+CONFIG.refreshMs,
+  repos: {},
+  events: JSON.parse(localStorage.getItem("ex_agent_dash_log")||"[]").slice(-160),
+  lastCommitPoll: 0,
+  lastActionsPoll: 0,
+  lastPagesPoll: 0,
+  apiOk: null,
+  refreshing: false
+};
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[c]));
+
+function fmtLocal(iso){
+  if(!iso) return "Never";
+  const d = new Date(iso);
+  return d.toLocaleString([], {month:"short",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+}
+function fmtTime(d=new Date()){
+  return d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"});
+}
+function log(tag,msg,level="info"){
+  state.events.push({t:new Date().toISOString(),tag,msg,level});
+  state.events = state.events.slice(-160);
+  localStorage.setItem("ex_agent_dash_log",JSON.stringify(state.events));
+  renderLog();
+}
+function toast(msg){
+  const el=$("#toast"); el.textContent=msg; el.classList.add("show");
+  clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove("show"),2400);
+}
+function renderAgents(){
+  $("#activeAgents").textContent=AGENTS.filter(a=>a.enabled).length;
+  $("#agentList").innerHTML=AGENTS.map(a=>`
+    <div class="agent ${a.enabled?"":"paused"}">
+      <div class="rail"></div>
+      <div>
+        <div class="agent-title">${esc(a.title)}</div>
+        <div class="agent-scope">${esc(a.scope)}</div>
+        <div class="agent-meta">
+          <span>${a.enabled?"● ACTIVE":"○ PAUSED"}</span>
+          <span>${esc(a.timing)}</span>
+          <span>${esc(a.schedule)}</span>
+        </div>
+      </div>
+      <div class="agent-right">
+        <div class="mode">${esc(a.mode)}</div>
+        <div class="last">LAST: ${esc(fmtLocal(a.lastRun))}<br>NEXT: ${esc(a.nextHint)}</div>
+      </div>
+    </div>`).join("");
+}
+function repoTemplate(r){
+  return `<article class="repo" id="repo-${r.key}">
+    <div class="repo-top">
+      <div><div class="repo-name">${esc(r.name)}</div><div class="repo-path">${esc(r.repo)}</div></div>
+      <span class="pill" data-role="health"><span class="dot"></span><span>SCANNING</span></span>
+    </div>
+    <div class="repo-line"><div class="label">Identity</div><div class="value" data-role="identity">—</div></div>
+    <div class="repo-line"><div class="label">Critical files</div><div class="value" data-role="files">—</div></div>
+    <div class="repo-line"><div class="label">Latest commit</div><div class="value" data-role="commit">—</div></div>
+    <div class="repo-line"><div class="label">Actions</div><div class="value" data-role="actions">—</div></div>
+    <div class="repo-line"><div class="label">Pages</div><div class="value"><a href="${esc(r.pages)}" target="_blank" rel="noopener">${esc(r.pages.replace("https://",""))}</a></div></div>
+    <div class="files" data-role="chips"></div>
+  </article>`;
+}
+function renderRepoSkeletons(){
+  $("#repoGrid").innerHTML=REPOS.map(repoTemplate).join("");
+}
+function setRepoUI(r, rs){
+  const root=$("#repo-"+r.key); if(!root) return;
+  const pill=root.querySelector('[data-role="health"]');
+  const bad=(rs.missing||[]).length || rs.identityOk===false;
+  const unknown=rs.identityOk==null || !rs.checked;
+  pill.className="pill "+(unknown?"warn":bad?"bad":"ok");
+  pill.querySelector("span:last-child").textContent=unknown?"PARTIAL":bad?"ALERT":"HEALTHY";
+  root.querySelector('[data-role="identity"]').innerHTML =
+    rs.identityOk===true ? `<span class="good">LOCKED · ${esc(r.expectedId)}</span>` :
+    rs.identityOk===false ? `<span class="bad">MISMATCH</span>` : `<span class="warn">UNVERIFIED</span>`;
+  root.querySelector('[data-role="files"]').innerHTML =
+    rs.checked ? `${r.critical.length-(rs.missing||[]).length} / ${r.critical.length} present` : "Checking…";
+  root.querySelector('[data-role="commit"]').textContent = rs.commit ?
+    `${rs.commit.sha.slice(0,8)} · ${rs.commit.message}` : "API metadata pending";
+  root.querySelector('[data-role="actions"]').innerHTML = rs.actions ?
+    `<span class="${rs.actions.conclusion==="success"?"good":rs.actions.status==="in_progress"?"warn":"bad"}">${esc((rs.actions.conclusion||rs.actions.status||"unknown").toUpperCase())}</span> · ${esc(rs.actions.name||"workflow")}` :
+    "API metadata pending";
+  root.querySelector('[data-role="chips"]').innerHTML = r.critical.map(f=>{
+    const missing=(rs.missing||[]).includes(f);
+    return `<span class="file-chip ${missing?"bad":"ok"}" title="${esc(f)}">${missing?"×":"✓"} ${esc(f)}</span>`;
+  }).join("");
+}
+function renderIncidents(){
+  const incidents=[];
+  for(const r of REPOS){
+    const rs=state.repos[r.key];
+    if(!rs) continue;
+    if(rs.identityOk===false) incidents.push({sev:"CRITICAL",title:`${r.name} identity mismatch`,body:`Expected ${r.expectedId}. Cross-game contamination or incorrect build may be present.`});
+    if((rs.missing||[]).length) incidents.push({sev:"HIGH",title:`${r.name}: ${rs.missing.length} missing critical file(s)`,body:rs.missing.join(" · ")});
+    if(rs.actions && rs.actions.conclusion && !["success","neutral","skipped"].includes(rs.actions.conclusion))
+      incidents.push({sev:"HIGH",title:`${r.name}: latest workflow ${rs.actions.conclusion}`,body:rs.actions.name||"GitHub Actions"});
+  }
+  $("#incidentCount").textContent=`${incidents.length} OPEN`;
+  $("#incidentCenter").innerHTML = incidents.length ? incidents.map(i=>`
+    <div class="incident">
+      <div class="i-top"><div class="i-title">${esc(i.title)}</div><span class="pill bad"><span class="dot"></span>${esc(i.sev)}</span></div>
+      <div class="i-body">${esc(i.body)}</div>
+    </div>`).join("") :
+    `<div class="incident goodbox"><div class="i-top"><div class="i-title">No critical repository incident detected</div><span class="pill ok"><span class="dot"></span>GREEN</span></div><div class="i-body">All currently verified identities and critical files passed the latest browser-side check.</div></div>`;
+}
+function renderLog(){
+  const el=$("#eventLog");
+  el.innerHTML=state.events.slice().reverse().map(e=>`
+    <div class="event">
+      <div class="t">${esc(fmtLocal(e.t))}</div>
+      <div class="tag ${e.level==="bad"?"bad":e.level==="warn"?"warn":e.level==="good"?"good":"cyan"}">${esc(e.tag)}</div>
+      <div class="msg">${esc(e.msg)}</div>
+    </div>`).join("") || `<div class="event"><div class="t">—</div><div class="tag muted">EMPTY</div><div class="msg">Operations log will populate after the first refresh.</div></div>`;
+}
+async function headOrGet(url, wantText=false){
+  try{
+    const res=await fetch(url,{method:wantText?"GET":"HEAD",cache:"no-store"});
+    return {ok:res.ok,status:res.status,text:wantText&&res.ok?await res.text():""};
+  }catch(e){return {ok:false,status:0,error:String(e)}}
+}
+function rawUrl(repo,path){return `${CONFIG.rawBase}/${repo}/main/${path}`}
+
+async function checkRepo(r){
+  const rs=state.repos[r.key] ||= {missing:[],identityOk:null,checked:false};
+  rs.missing=[];
+  const fileResults=await Promise.all(r.critical.map(async f=>{
+    const textual=["index.html","game-id.json","manifest.webmanifest","service-worker.js"].includes(f);
+    const result=await headOrGet(rawUrl(r.repo,f),textual);
+    return {f,result};
+  }));
+  const text={};
+  for(const x of fileResults){
+    if(!x.result.ok) rs.missing.push(x.f);
+    if(x.result.text) text[x.f]=x.result.text;
+  }
+  let identityOk=true, identitySignals=0;
+  if(text["game-id.json"]){
+    identitySignals++;
+    try{
+      const j=JSON.parse(text["game-id.json"]);
+      const id=String(j.gameId||j.GAME_ID||"");
+      if(id!==r.expectedId) identityOk=false;
+    }catch{identityOk=false}
+  }
+  if(text["index.html"]){
+    identitySignals++;
+    if(!text["index.html"].toUpperCase().includes(r.expectedTitle.toUpperCase())) identityOk=false;
+  }
+  if(text["manifest.webmanifest"]){
+    identitySignals++;
+    if(!text["manifest.webmanifest"].toUpperCase().includes(r.expectedTitle.toUpperCase())) identityOk=false;
+  }
+  rs.identityOk=identitySignals?identityOk:null;
+  rs.checked=true;
+  rs.checkedAt=new Date().toISOString();
+  setRepoUI(r,rs);
+  if(rs.missing.length) log("ALERT",`${r.name}: missing ${rs.missing.join(", ")}`,"bad");
+  else if(rs.identityOk===false) log("ALERT",`${r.name}: identity mismatch`,"bad");
+  else log("CHECK",`${r.name}: ${r.critical.length}/${r.critical.length} critical files present; identity ${rs.identityOk===true?"locked":"partial"}`,"good");
+}
+
+async function apiGet(url){
+  try{
+    const res=await fetch(url,{headers:{"Accept":"application/vnd.github+json"},cache:"no-store"});
+    state.apiOk=res.ok;
+    if(!res.ok) return null;
+    return await res.json();
+  }catch(e){state.apiOk=false;return null}
+}
+async function pollCommits(){
+  if(Date.now()-state.lastCommitPoll<CONFIG.commitRefreshMs) return;
+  state.lastCommitPoll=Date.now();
+  for(const r of REPOS){
+    const data=await apiGet(`${CONFIG.githubApi}/repos/${r.repo}/commits/main`);
+    if(data?.sha){
+      const rs=state.repos[r.key] ||= {};
+      rs.commit={sha:data.sha,message:(data.commit?.message||"").split("\n")[0],at:data.commit?.committer?.date||null};
+      setRepoUI(r,rs);
+    }
+  }
+}
+async function pollActions(){
+  if(Date.now()-state.lastActionsPoll<CONFIG.actionsRefreshMs) return;
+  state.lastActionsPoll=Date.now();
+  for(const r of REPOS){
+    const data=await apiGet(`${CONFIG.githubApi}/repos/${r.repo}/actions/runs?branch=main&per_page=1`);
+    const run=data?.workflow_runs?.[0];
+    if(run){
+      const rs=state.repos[r.key] ||= {};
+      rs.actions={name:run.name,status:run.status,conclusion:run.conclusion,at:run.updated_at,url:run.html_url};
+      setRepoUI(r,rs);
+    }
+  }
+}
+async function pollAgentFeed(){
+  if(!CONFIG.agentFeedUrl){$("#feedState").textContent="Embedded snapshot";return}
+  try{
+    const res=await fetch(CONFIG.agentFeedUrl+(CONFIG.agentFeedUrl.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});
+    if(!res.ok) throw new Error("HTTP "+res.status);
+    const feed=await res.json();
+    if(Array.isArray(feed.agents)){
+      const byId=new Map(AGENTS.map(a=>[a.id,a]));
+      feed.agents.forEach(a=>{ if(a.id&&byId.has(a.id)) Object.assign(byId.get(a.id),a); else AGENTS.push(a) });
+      renderAgents();
+    }
+    if(feed.telemetry) $("#telemetryState").textContent=feed.telemetry.summary||"Telemetry feed connected";
+    if(Array.isArray(feed.events)) feed.events.slice(-20).forEach(e=>log(e.tag||"AGENT",e.msg||JSON.stringify(e),e.level||"info"));
+    $("#feedState").innerHTML='<span class="good">LIVE FEED CONNECTED</span>';
+  }catch(e){
+    $("#feedState").innerHTML='<span class="warn">FEED UNAVAILABLE · USING SNAPSHOT</span>';
+  }
+}
+function updateSummary(){
+  let healthy=0,alerts=0,unknown=0;
+  for(const r of REPOS){
+    const rs=state.repos[r.key];
+    if(!rs||!rs.checked||rs.identityOk==null){unknown++;continue}
+    if(rs.identityOk===true && !(rs.missing||[]).length) healthy++; else alerts++;
+  }
+  $("#repoScore").textContent=`${healthy} / ${REPOS.length}`;
+  const sys=$("#systemState"), reason=$("#systemReason");
+  if(alerts){sys.textContent="DEGRADED";sys.className="v bad";reason.textContent=`${alerts} repository alert(s) require attention`;}
+  else if(unknown){sys.textContent="PARTIAL";sys.className="v warn";reason.textContent=`${unknown} repository check(s) incomplete`;}
+  else{sys.textContent="NOMINAL";sys.className="v good";reason.textContent="All verified repository checks are green";}
+  $("#networkState").textContent=navigator.onLine?"ONLINE":"OFFLINE";
+  $("#networkState").className="v "+(navigator.onLine?"good":"bad");
+  $("#apiState").textContent=state.apiOk===null?"GitHub API pending":state.apiOk?"GitHub API reachable":"GitHub API limited/unavailable";
+  renderIncidents();
+}
+async function refreshAll(manual=false){
+  if(state.refreshing) return;
+  state.refreshing=true;
+  $("#refreshBtn").textContent="REFRESHING…";
+  log("CYCLE",manual?"Manual refresh started":"5-minute refresh started","info");
+  try{
+    await Promise.all(REPOS.map(checkRepo));
+    await Promise.all([pollCommits(),pollActions(),pollAgentFeed()]);
+    state.lastRefresh=new Date();
+    state.nextRefreshAt=Date.now()+CONFIG.refreshMs;
+    $("#lastRefresh").textContent=fmtTime(state.lastRefresh);
+    log("CYCLE","Refresh complete","good");
+  }catch(e){
+    log("ERROR","Refresh cycle error: "+String(e),"bad");
+  }finally{
+    state.refreshing=false;
+    $("#refreshBtn").textContent="REFRESH NOW";
+    updateSummary();
+  }
+}
+function tick(){
+  const left=Math.max(0,state.nextRefreshAt-Date.now());
+  const m=Math.floor(left/60000),s=Math.floor((left%60000)/1000);
+  $("#countdown").textContent=String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");
+  const pct=100-(left/CONFIG.refreshMs*100);
+  $("#cycleProgress").style.width=Math.max(0,Math.min(100,pct))+"%";
+}
+function exportSnapshot(){
+  const payload={
+    exportedAt:new Date().toISOString(),
+    dashboard:"EX Agent Control Center LIVE-5M",
+    agents:AGENTS,
+    repositories:state.repos,
+    events:state.events.slice(-80)
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download=`EX_AGENT_SNAPSHOT_${new Date().toISOString().replace(/[:.]/g,"-")}.json`;
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  toast("Snapshot exported");
+}
+
+renderRepoSkeletons();
+renderAgents();
+renderLog();
+updateSummary();
+tick();
+
+$("#refreshBtn").addEventListener("click",()=>refreshAll(true));
+$("#exportBtn").addEventListener("click",exportSnapshot);
+$("#clearBtn").addEventListener("click",()=>{state.events=[];localStorage.removeItem("ex_agent_dash_log");renderLog();toast("Session log cleared")});
+window.addEventListener("online",updateSummary);
+window.addEventListener("offline",updateSummary);
+
+setInterval(tick,1000);
+setInterval(()=>refreshAll(false),CONFIG.refreshMs);
+refreshAll(false);
+</script>
+</body>
+</html>
